@@ -15,10 +15,6 @@
 // skipped; scanning resumes after each match, as the regex does.
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
 
-function isAlnum(c) {
-  return (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
-}
-
 function redactEmails(text) {
   const len = text.length;
   let parts = null;
@@ -31,7 +27,9 @@ function redactEmails(text) {
     let start = at;
     while (start > pos) {
       const c = text.charCodeAt(start - 1);
-      if (!isAlnum(c) && c !== 46 && c !== 95 && c !== 37 && c !== 43 && c !== 45) break;
+      // [A-Za-z0-9._%+-], inlined: this loop runs per local character.
+      if (!((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) ||
+            c === 46 || c === 95 || c === 37 || c === 43 || c === 45)) break;
       start--;
     }
     if (start === at) {
@@ -42,7 +40,9 @@ function redactEmails(text) {
     let runEnd = at + 1;
     while (runEnd < len) {
       const c = text.charCodeAt(runEnd);
-      if (!isAlnum(c) && c !== 46 && c !== 45) break;
+      // [A-Za-z0-9.-], inlined for the same reason.
+      if (!((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) ||
+            c === 46 || c === 45)) break;
       runEnd++;
     }
     // Rightmost dot in the run with >=1 domain char before it and
